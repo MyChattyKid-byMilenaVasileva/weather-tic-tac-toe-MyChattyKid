@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Weather Tic-Tac-Toe</title>
+
+<style>
+body {
+    margin: 0;
+    font-family: Arial, sans-serif;
+    text-align: center;
+    background: url("background.jpg") no-repeat center center fixed;
+    background-size: cover;
+    color: #333;
+}
+
+h1 { margin-top: 30px; }
+
+.score {
+    font-size: 20px;
+    margin: 10px 0;
+}
+
+.turn {
+    font-weight: bold;
+    margin-bottom: 20px;
+}
+
+.board {
+    display: grid;
+    grid-template-columns: repeat(3, 140px);
+    grid-template-rows: repeat(3, 140px);
+    gap: 15px;
+    justify-content: center;
+}
+
+.cell {
+    background: rgba(255,255,255,0.85);
+    border-radius: 20px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: transform 0.2s ease;
+}
+
+.cell:hover { transform: scale(1.05); }
+
+.cell img {
+    width: 100px;
+    height: 100px;
+}
+
+/* Победная анимация */
+.win-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.3);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    z-index: 1000;
+    animation: fadeIn 0.3s ease;
+}
+
+.win-overlay img {
+    width: 250px;
+    height: 250px;
+    animation: pop 0.5s ease;
+}
+
+@keyframes pop {
+    0% { transform: scale(0); }
+    60% { transform: scale(1.2); }
+    100% { transform: scale(1); }
+}
+
+@keyframes fadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+button {
+    margin-top: 25px;
+    padding: 10px 25px;
+    border-radius: 12px;
+    border: none;
+    cursor: pointer;
+    font-size: 16px;
+}
+</style>
+</head>
+
+<body>
+
+<h1>Weather Tic-Tac-Toe</h1>
+
+<div class="score">
+    Score: Sunny <span id="sunScore">0</span> – Cloudy <span id="cloudScore">0</span>
+</div>
+
+<div class="turn" id="turnDisplay">
+    Sunny team's turn
+</div>
+
+<div class="board" id="board"></div>
+
+<button onclick="resetGame()">Restart Game</button>
+
+<!-- 🔊 Звуки -->
+<audio id="sunSound" src="sun-win.mp3"></audio>
+<audio id="cloudSound" src="cloud-win.mp3"></audio>
+
+<script>
+const board = document.getElementById("board");
+const turnDisplay = document.getElementById("turnDisplay");
+const sunScoreDisplay = document.getElementById("sunScore");
+const cloudScoreDisplay = document.getElementById("cloudScore");
+
+let currentPlayer = "sun";
+let gameState = Array(9).fill("");
+let sunScore = 0;
+let cloudScore = 0;
+let gameLocked = false;
+
+const winPatterns = [
+    [0,1,2],[3,4,5],[6,7,8],
+    [0,3,6],[1,4,7],[2,5,8],
+    [0,4,8],[2,4,6]
+];
+
+function createBoard() {
+    board.innerHTML = "";
+    gameState = Array(9).fill("");
+    gameLocked = false;
+
+    for (let i = 0; i < 9; i++) {
+        const cell = document.createElement("div");
+        cell.classList.add("cell");
+        cell.dataset.index = i;
+
+        const img = document.createElement("img");
+        img.src = (i + 1) + ".jpg";
+        cell.appendChild(img);
+
+        cell.addEventListener("click", handleClick);
+        board.appendChild(cell);
+    }
+}
+
+function handleClick(e) {
+    if (gameLocked) return;
+
+    const cell = e.currentTarget;
+    const index = cell.dataset.index;
+
+    if (gameState[index] !== "") return;
+
+    gameState[index] = currentPlayer;
+    cell.innerHTML = "";
+
+    const img = document.createElement("img");
+    img.src = currentPlayer === "sun" ? "sun.png" : "cloud.png";
+    cell.appendChild(img);
+
+    if (checkWinner()) {
+        gameLocked = true;
+
+        if (currentPlayer === "sun") {
+            sunScore++;
+            sunScoreDisplay.textContent = sunScore;
+        } else {
+            cloudScore++;
+            cloudScoreDisplay.textContent = cloudScore;
+        }
+
+        showWinnerAnimation(currentPlayer);
+        return;
+    }
+
+    currentPlayer = currentPlayer === "sun" ? "cloud" : "sun";
+    turnDisplay.textContent =
+        (currentPlayer === "sun" ? "Sunny" : "Cloudy") + " team's turn";
+}
+
+function showWinnerAnimation(winner) {
+    const overlay = document.createElement("div");
+    overlay.classList.add("win-overlay");
+
+    const img = document.createElement("img");
+    img.src = winner === "sun" ? "sun.png" : "cloud.png";
+
+    overlay.appendChild(img);
+    document.body.appendChild(overlay);
+
+    // 🔊 разные звуки
+    if (winner === "sun") {
+        const sunSound = document.getElementById("sunSound");
+        sunSound.currentTime = 0;
+        sunSound.play();
+    } else {
+        const cloudSound = document.getElementById("cloudSound");
+        cloudSound.currentTime = 0;
+        cloudSound.play();
+    }
+
+    setTimeout(() => {
+        overlay.remove();
+        createBoard();
+    }, 3000);
+}
+
+function checkWinner() {
+    return winPatterns.some(pattern => {
+        const [a,b,c] = pattern;
+        return gameState[a] &&
+               gameState[a] === gameState[b] &&
+               gameState[a] === gameState[c];
+    });
+}
+
+function resetGame() {
+    sunScore = 0;
+    cloudScore = 0;
+    sunScoreDisplay.textContent = 0;
+    cloudScoreDisplay.textContent = 0;
+    currentPlayer = "sun";
+    turnDisplay.textContent = "Sunny team's turn";
+    createBoard();
+}
+
+createBoard();
+</script>
+
+</body>
+</html>
